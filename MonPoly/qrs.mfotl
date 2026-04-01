@@ -1,0 +1,106 @@
+LET rpeak(t) =
+    LET rpeakAUX(t,x) =
+        EXISTS a. (
+            tp(4999) AND
+            (a <- AVG x ONCE (
+                ecg_lead0(x) AND tp(t))
+            ) AND
+            ONCE (
+                ecg_lead0(x) AND tp(t)
+            ) AND
+            (EXISTS y.
+                ONCE [0, 50] (
+                    ecg_lead0(y) AND y < 0.
+                )
+            ) AND
+            (EXISTS y.
+                EVENTUALLY [0, 50] (
+                    ecg_lead0(y) AND y < 0.
+                )
+            )
+        ) AND
+        x > (a+0.005) * 10.
+IN
+EXISTS m, t', x.
+    rpeakAUX(t, x) AND 
+    ONCE (
+        tp(t) AND (
+            m <- MAX x' ONCE [0, 250] ecg_lead0(x')
+            OR
+            EVENTUALLY[0, 150] ecg_lead0(x')   
+        )
+    ) AND
+    x = m AND
+    ONCE (
+        ecg_lead0(m) AND tp(t)
+    ) AND
+    NOT PREVIOUS ecg_lead0(m) 
+
+
+
+IN
+
+
+LET qpeak(t) =
+    LET qpeakAUX(u) =
+        EXISTS t, m. (
+            rpeak(t) AND
+            ONCE (
+                tp(t) AND
+                (m <- MIN x ONCE [10,50] ecg_lead0(x))
+            ) AND
+            ONCE [10,50] (ecg_lead0(m) AND tp(u))
+        )
+    IN
+    EXISTS x. (
+        qpeakAUX(t) AND
+        ONCE (tp(t) AND ecg_lead0(x) AND NOT PREVIOUS ecg_lead0(x))
+    )
+IN
+
+
+LET speak(t) =
+    LET speakAUX(u) =
+        EXISTS  m. (
+            rpeak(t) AND 
+            EVENTUALLY [10,1000]  ( 
+                m <- MIN x ecg_lead0(x) 
+            )  
+        )
+    IN EXISTS x. speakAUX(t) AND
+    ONCE (tp(t) AND ecg_lead0(x) AND NOT PREVIOUS ecg_lead0(x))
+
+
+IN
+
+LET rpeak_val(t,x) =
+    tp(t) AND
+    EVENTUALLY [0,9998] rpeak(t) AND
+    ecg_lead0(x)
+IN
+
+
+LET qpeak_val(t,x) =
+    tp(t) AND
+    EVENTUALLY [0,9998] qpeak(t) AND
+    ecg_lead0(x)
+IN
+
+LET speak_val(t,x) =
+    tp(t) AND
+    EVENTUALLY [0,9998] speak(t) AND
+    ecg_lead0(x)
+IN
+
+
+LET qrs_width(ts, tq) =
+    EXISTS xs, xq. (
+        speak_val(ts, xs) AND
+        PREVIOUS(
+            (NOT speak_val(_, _)) SINCE [0, 500] qpeak_val(tq, xq)
+        )
+    )
+IN
+
+qrs_width(ts, tq) AND
+(ts - tq) > 20 AND (ts - tq) < 150

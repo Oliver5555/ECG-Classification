@@ -1,0 +1,57 @@
+
+LET bpm(diff) = 
+(LET rpeak() =
+    LET rpeak(t) =
+       LET rpeak_candidate(t, x) =
+            EXISTS a. (
+                tp(4999) AND
+                (a <- AVG x ONCE (
+                    ecg_lead0(x) AND tp(t))
+                ) AND
+                ONCE (
+                    ecg_lead0(x) AND tp(t)
+                ) AND
+                (EXISTS y.
+                    ONCE [0, 50] (
+                        ecg_lead0(y) AND y < 0.
+                    )
+                ) AND
+                (EXISTS y.
+                    EVENTUALLY [0, 50] (
+                        ecg_lead0(y) AND y < 0.
+                    )
+                )
+            ) AND
+            x > (a+0.005) * 10.
+
+        IN
+        EXISTS m, t', x.
+            rpeak_candidate(t, x) AND 
+            ONCE (
+                tp(t) AND (
+                    m <- MAX x' ONCE [0, 250] ecg_lead0(x')
+                    OR 
+                    EVENTUALLY[0, 150] ecg_lead0(x')   
+                )
+            ) AND
+            x = m AND
+            ONCE (
+                ecg_lead0(m) AND tp(t)
+            ) AND
+            NOT PREVIOUS ecg_lead0(m) 
+            
+ 
+IN
+EXISTS t.
+tp(t) AND EVENTUALLY [0, 9998] rpeak(t)
+IN
+EXISTS t, u.
+(rpeak() AND tp(t) AND
+PREVIOUS ((NOT rpeak()) SINCE (rpeak() AND tp(u))))
+
+AND diff = 60000. / i2f(t * 2 - u * 2)
+)
+IN 
+EXISTS c. 
+tp(4999) AND
+(c <- AVG t ONCE bpm(t)) AND c > 85.

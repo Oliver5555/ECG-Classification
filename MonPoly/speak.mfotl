@@ -1,0 +1,55 @@
+LET speakAUX(u) =
+    LET rpeak(t) =
+        LET rpeak_candidate(t, x) =
+            EXISTS a. (
+                tp(4999) AND
+                (a <- AVG x ONCE (
+                    ecg_lead0(x) AND tp(t))
+                ) AND
+                ONCE (
+                    ecg_lead0(x) AND tp(t)
+                ) AND
+                (EXISTS y.
+                    ONCE [0, 50] (
+                        ecg_lead0(y) AND y < 0.
+                    )
+                ) AND
+                (EXISTS y.
+                    EVENTUALLY [0, 50] (
+                        ecg_lead0(y) AND y < 0.
+                    )
+                )
+            ) AND
+            x > a + 0.0005
+        IN
+        EXISTS m, t', x.
+            rpeak_candidate(t, x) AND 
+            ONCE (
+                tp(t) AND (
+                    m <- MAX x' ONCE [0, 250] ecg_lead0(x')
+                    OR 
+                    EVENTUALLY[0, 150] ecg_lead0(x')   
+
+                )
+            ) AND
+            x = m AND
+            ONCE (
+                ecg_lead0(m) AND tp(t)
+            ) AND
+            NOT PREVIOUS ecg_lead0(m) 
+
+    IN
+    EXISTS t, m.
+    rpeak(t) AND
+    ONCE (
+        tp(t) AND (
+            m <- MIN x EVENTUALLY [0, 100] ecg_lead0(x)
+            ) AND (
+                EVENTUALLY [0, 150] (ecg_lead0(m) AND tp(u) ) ) )
+IN
+EXISTS x.
+speakAUX(t) AND
+ONCE (tp(t) AND
+ecg_lead0(x) AND
+NOT PREVIOUS ecg_lead0(x)) 
+
